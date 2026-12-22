@@ -1,42 +1,55 @@
-![](../../workflows/gds/badge.svg) ![](../../workflows/docs/badge.svg) ![](../../workflows/test/badge.svg) ![](../../workflows/fpga/badge.svg)
+# Systolic Matrix Engine
 
-# Tiny Tapeout Verilog Project Template
+**A 2 x 2 systolic array for INT8 matrix multiplication, the core operation of neural networks, built as a real ASIC tile for [Tiny Tapeout](https://tinytapeout.com) on the open SkyWater 130 nm process.**
 
-- [Read the documentation for project](docs/info.md)
+[![test](https://github.com/SanskaarUndale21/tt-systolic-engine/actions/workflows/test.yaml/badge.svg)](https://github.com/SanskaarUndale21/tt-systolic-engine/actions/workflows/test.yaml) [![gds](https://github.com/SanskaarUndale21/tt-systolic-engine/actions/workflows/gds.yaml/badge.svg)](https://github.com/SanskaarUndale21/tt-systolic-engine/actions/workflows/gds.yaml) [![docs](https://github.com/SanskaarUndale21/tt-systolic-engine/actions/workflows/docs.yaml/badge.svg)](https://github.com/SanskaarUndale21/tt-systolic-engine/actions/workflows/docs.yaml)
 
-## What is Tiny Tapeout?
+![dataflow](docs/images/systolic_dataflow.png)
 
-Tiny Tapeout is an educational project that aims to make it easier and cheaper than ever to get your digital and analog designs manufactured on a real chip.
+## What it does
 
-To learn more and get started, visit https://tinytapeout.com.
+Computes C = A x B, where A is 2 x K and B is K x 2, with K from 1 to 8.
 
-## Set up your Verilog project
+- Four processing elements, each multiplying and accumulating every clock
+- Signed or unsigned 8-bit inputs, 21-bit accumulators that cannot overflow
+- Output stage of an INT8 neural network layer: shift, optional ReLU, saturation
+- K + 2 clocks per product, driven through a simple byte-wide command interface
+- The array size is a parameter: the same code is verified at 2 x 2, 3 x 3 and 4 x 4
 
-1. Add your Verilog files to the `src` folder.
-2. Edit the [info.yaml](info.yaml) and update information about your project, paying special attention to the `source_files` and `top_module` properties. If you are upgrading an existing Tiny Tapeout project, check out our [online info.yaml migration tool](https://tinytapeout.github.io/tt-yaml-upgrade-tool/).
-3. Edit [docs/info.md](docs/info.md) and add a description of your project.
-4. Adapt the testbench to your design. See [test/README.md](test/README.md) for more information.
+![architecture](docs/images/architecture.png)
 
-The GitHub action will automatically build the ASIC files using [LibreLane](https://www.zerotoasiccourse.com/terminology/librelane/).
+## Verification
 
-## Enable GitHub actions to build the results page
+Every result is compared bit for bit with a Python model.
 
-- [Enabling GitHub Pages](https://tinytapeout.com/faq/#my-github-action-is-failing-on-the-pages-part)
+| Test | Checks |
+|---|---|
+| Random products | 300 matrix products, every K, signed and unsigned |
+| Output stage | 120 random cases of shift, ReLU and saturation |
+| Extremes | -128 x -128 and 255 x 255, summed eight times |
+| Latency | Exact clock count for every K |
+| Neural network layer | Two neurons, eight inputs, batch of two |
+| Scaling | 100 products each on 3 x 3 and 4 x 4 arrays |
 
-## Resources
+![waveform](docs/images/waveform_compute.png)
 
-- [FAQ](https://tinytapeout.com/faq/)
-- [Digital design lessons](https://tinytapeout.com/digital_design/)
-- [Learn how semiconductors work](https://tinytapeout.com/siliwiz/)
-- [Join the community](https://tinytapeout.com/discord)
-- [Build your design locally](https://www.tinytapeout.com/guides/local-hardening/)
+*One product, recorded from simulation. Row 1 and column 1 start one clock late so that matching numbers meet.*
 
-## What next?
+## Try it
 
-- [Submit your design to the next shuttle](https://app.tinytapeout.com/).
-- Edit [this README](README.md) and explain your design, how it works, and how to test it.
-- Share your project on your social network of choice:
-  - LinkedIn [#tinytapeout](https://www.linkedin.com/search/results/content/?keywords=%23tinytapeout) [@TinyTapeout](https://www.linkedin.com/company/100708654/)
-  - Mastodon [#tinytapeout](https://chaos.social/tags/tinytapeout) [@matthewvenn](https://chaos.social/@matthewvenn)
-  - X (formerly Twitter) [#tinytapeout](https://twitter.com/hashtag/tinytapeout) [@tinytapeout](https://twitter.com/tinytapeout)
-  - Bluesky [@tinytapeout.com](https://bsky.app/profile/tinytapeout.com)
+```bash
+cd test
+pip install -r requirements.txt      # also needs Icarus Verilog 12 or newer
+make                                 # nine tests through the chip's pins
+cd scaling && make N=4               # the same design with 16 processing elements
+```
+
+The command set and a worked example are in the [datasheet](docs/info.md).
+
+## Learn
+
+**[Chip design, from zero](learn/README.md)**: nine short lessons, from what a transistor is to how Verilog becomes a layout.
+
+## License
+
+Apache 2.0. Based on the Tiny Tapeout Verilog template.
