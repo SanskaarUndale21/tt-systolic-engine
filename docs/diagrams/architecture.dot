@@ -1,0 +1,36 @@
+digraph chip {
+  rankdir=LR; bgcolor="white"; pad=0.3; nodesep=0.45; ranksep=0.6; splines=polyline; newrank=true;
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11];
+  edge [fontname="Helvetica", fontsize=9, color="#444444"];
+
+  pins_in  [label="Input pins\nui[7:0]  data\nuio[2:0] command", fillcolor="#eeeeee"];
+  ctrl     [label="Command decoder\n+ control FSM\n(IDLE / RUN)", fillcolor="#dceaf7"];
+  cfg      [label="Config register\nK (1..8), shift (0..7)\nsigned, ReLU", fillcolor="#dceaf7"];
+  abuf     [label="A buffer\n2 rows x 8 bytes", fillcolor="#f5d0d0"];
+  bbuf     [label="B buffer\n8 rows x 2 bytes", fillcolor="#d5ecd5"];
+  feed     [label="Skew feeders\ncycle counter t\nrow i gets A[i][t-i]\ncol j gets B[t-j][j]", fillcolor="#fff2cc"];
+
+  subgraph cluster_array { label="2 x 2 systolic array"; fontname="Helvetica-Bold"; style="rounded"; color="#C9952B";
+    pe00 [label="PE00\n8x8 MAC\n21-bit acc", fillcolor="#ffe7a8"];
+    pe01 [label="PE01\n8x8 MAC\n21-bit acc", fillcolor="#ffe7a8"];
+    pe10 [label="PE10\n8x8 MAC\n21-bit acc", fillcolor="#ffe7a8"];
+    pe11 [label="PE11\n8x8 MAC\n21-bit acc", fillcolor="#ffe7a8"];
+    {rank=same; pe10 -> pe00 [style=invis];}
+    {rank=same; pe01; pe11;}
+    pe00 -> pe01 [label="A", color="#C44E52"];
+    pe10 -> pe11 [label="A", color="#C44E52"];
+    pe00 -> pe10 [label="B", color="#2a6f2a", constraint=false];
+    pe01 -> pe11 [label="B", color="#2a6f2a", constraint=false];
+    pe11 -> pe01 [style=invis];
+  }
+  readout  [label="Readout\nelement mux\nraw 24-bit  or\n>>shift, ReLU, saturate\nto INT8", fillcolor="#e8dcf5"];
+  pins_out [label="Output pins\nuo[7:0] result byte\nuio[3] busy  uio[4] done\nuio[5] saturated", fillcolor="#eeeeee"];
+
+  pins_in -> ctrl; pins_in -> cfg [label="SET_CFG"];
+  ctrl -> abuf [label="WRITE_A"]; ctrl -> bbuf [label="WRITE_B"];
+  abuf -> feed; bbuf -> feed; cfg -> feed [label="K"];
+  feed -> pe00 [color="#C44E52"]; feed -> pe10 [color="#C44E52"];
+  pe00 -> readout; pe01 -> readout; pe10 -> readout; pe11 -> readout;
+  cfg -> readout [label="shift, ReLU, signed"];
+  readout -> pins_out;
+}
