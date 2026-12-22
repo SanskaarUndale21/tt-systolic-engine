@@ -1,5 +1,5 @@
 """Driver that talks to the chip through its pins, exactly like a microcontroller would."""
-from cocotb.triggers import RisingEdge, Timer
+from cocotb.triggers import FallingEdge
 
 WRITE_A, WRITE_B, SET_CFG, START, READ, RESET, SET_MODE = 1, 2, 3, 4, 5, 6, 7
 
@@ -23,9 +23,12 @@ class Engine:
             self.din_sig.value = data & 0xFF
 
     async def tick(self):
-        """one clock edge, then let registered outputs settle before anyone reads them"""
-        await RisingEdge(self.dut.clk)
-        await Timer(1, unit="ns")
+        """
+        Advance one clock. Inputs change and outputs are read on the falling edge, half a
+        period away from the edge the chip samples on, so the same tests work on the
+        RTL and on the finished gates, whose outputs take time to settle.
+        """
+        await FallingEdge(self.dut.clk)
 
     async def command(self, cmd, data=0):
         self._set(cmd, data)

@@ -4,7 +4,7 @@ import random
 
 import cocotb
 from cocotb.clock import Clock
-from cocotb.triggers import ClockCycles
+from cocotb.triggers import ClockCycles, FallingEdge
 
 from engine import Engine
 from model import matmul_acc
@@ -19,8 +19,10 @@ async def test_scaled_array(dut):
     dut.din.value = 0
     dut.rst_n.value = 0
     await ClockCycles(dut.clk, 4)
+    await FallingEdge(dut.clk)
     dut.rst_n.value = 1
     await ClockCycles(dut.clk, 2)
+    await FallingEdge(dut.clk)
     eng = Engine(dut, n=N, cmd_sig=dut.cmd, din_sig=dut.din, dout_sig=dut.dout,
                  status={"busy": dut.busy, "done": dut.done, "sat": dut.sat})
     rng = random.Random(N)

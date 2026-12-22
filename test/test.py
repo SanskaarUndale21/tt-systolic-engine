@@ -8,7 +8,7 @@ import random
 import cocotb
 import numpy as np
 from cocotb.clock import Clock
-from cocotb.triggers import ClockCycles
+from cocotb.triggers import ClockCycles, FallingEdge
 
 from engine import Engine
 from model import matmul_acc, requantize
@@ -24,8 +24,10 @@ async def setup(dut):
     dut.uio_in.value = 0
     dut.rst_n.value = 0
     await ClockCycles(dut.clk, 5)
+    await FallingEdge(dut.clk)
     dut.rst_n.value = 1
     await ClockCycles(dut.clk, 2)
+    await FallingEdge(dut.clk)
     return Engine(dut, n=N)
 
 
@@ -138,16 +140,16 @@ async def test_rerun_without_reload(dut):
 async def test_neural_network_layer(dut):
     """
     A real use case: a 2-neuron INT8 dense layer with ReLU on a batch of 2 inputs.
-        out = relu((X @ W) >> 3),   X: 2 samples x 8 features, W: 8 x 2 neurons
+        out = relu((X @ W) >> 6),   X: 2 samples x 8 features, W: 8 x 2 neurons
     """
     eng = await setup(dut)
     rng = np.random.default_rng(1)
     X = rng.integers(-60, 60, size=(2, 8))
     W = rng.integers(-40, 40, size=(8, 2))
-    await eng.configure(8, shift=3, signed=True, relu=True)
+    await eng.configure(8, shift=6, signed=True, relu=True)
     await eng.load((X & 0xFF).tolist(), (W & 0xFF).tolist())
     await eng.run()
     got, _ = await eng.read_q8()
-    ref = np.clip(np.maximum((X @ W) >> 3, 0), -128, 127).flatten()
+    ref = np.clip(np.maximum((X @ W) >> 6, 0), -128, 127).flatten()
     assert [g if g < 128 else g - 256 for g in got] == ref.tolist()
     dut._log.info(f"layer output {ref.tolist()} matches")
