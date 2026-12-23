@@ -6,6 +6,26 @@
 
 ![dataflow](docs/images/systolic_dataflow.png)
 
+## The finished chip
+
+![layout](docs/images/layout.jpg)
+
+*The layout produced by the official Tiny Tapeout flow. Wires are hidden so that the rows of cells are visible. [Explore it in 3D](https://sanskaarundale21.github.io/tt-systolic-engine/).*
+
+| | |
+|---|---|
+| Size | 2 x 2 tiles, 335 x 226 micrometres |
+| Standard cells | 5,598, of which 402 are flip-flops; 69% of the area used |
+| Clock | 40 MHz in the slowest corner (100 C, 1.6 V), with 0.8 ns to spare |
+| Estimated power | 1.6 mW |
+| Layout rules, layout versus circuit, antenna, setup, hold | 0 violations |
+| Tiny Tapeout precheck | passes |
+| Gate-level simulation | all 9 tests pass on the finished gates |
+
+The first version aimed at 50 MHz and missed it by 2.1 ns in the slowest corner, so the target was lowered. The tools still report slow signal edges on about 1,500 pins in that corner; this is a guideline, and the timing figures above already include its effect. [All figures](docs/reports/signoff_metrics.json).
+
+The design is ready to submit but has not been manufactured.
+
 ## What it does
 
 Computes C = A x B, where A is 2 x K and B is K x 2, with K from 1 to 8.

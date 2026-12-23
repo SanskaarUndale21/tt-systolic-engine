@@ -16,3 +16,10 @@ runs/
 tt_submission/
 src/user_config.json
 src/config_merged.json
+__pycache__/
+sim_build/
+results.xml
+*.vvp
+*.vcd
+*.fst
+*.fst.hier

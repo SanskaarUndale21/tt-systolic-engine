@@ -130,7 +130,7 @@ def draw(changes, out, t0, t1):
     ax.set_xlim(t0 - (t1 - t0) * 0.09, t1)
     ax.set_ylim(-0.8, len(rows) - 0.3)
     ax.set_yticks([])
-    ax.set_xlabel("time (ns)   [50 MHz clock, 20 ns period]")
+    ax.set_xlabel("time (ns)   [40 MHz clock, 25 ns period]")
     for s in ("left", "right", "top"):
         ax.spines[s].set_visible(False)
     ax.grid(axis="x", color="#e8e8e8", lw=0.6)
