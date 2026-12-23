@@ -14,7 +14,7 @@ N = int(os.environ.get("ARRAY_N", "4"))
 
 @cocotb.test()
 async def test_scaled_array(dut):
-    cocotb.start_soon(Clock(dut.clk, 20, unit="ns").start())
+    cocotb.start_soon(Clock(dut.clk, 25, unit="ns").start())
     dut.cmd.value = 0
     dut.din.value = 0
     dut.rst_n.value = 0
